@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wild Animal Memory Match: 3-Player Kids Game</title>
+  <!-- Tailwind CSS for responsive layout & clean styling -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Friendly kid-focused fonts -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" />
+  <!-- Font Awesome for crisp game icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    /* Custom typography and playful jungle card flip animations */
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: linear-gradient(135deg, #ecfdf5 0%, #fefce8 50%, #fff7ed 100%);
+      min-height: 100vh;
+    }
+    h1, h2, h3, .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    /* 3D Card Flip Container */
+    .card-scene {
+      perspective: 900px;
+      aspect-ratio: 1 / 1;
+    }
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+      transform-style: preserve-3d;
+      cursor: pointer;
+    }
+    .card-inner.flipped,
+    .card-inner.matched {
+      transform: rotateY(180deg);
+    }
+    .card-inner.matched {
+      cursor: default;
+    }
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      border-radius: 1.25rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .card-front {
+      background: linear-gradient(145deg, #166534, #14532d);
+      color: #fef9c3;
+      box-shadow: 0 6px 0 #0d3b20, 0 10px 18px rgba(20, 83, 45, 0.25);
+      border: 3px solid #22c55e;
+    }
+    .card-front:hover {
+      filter: brightness(1.08);
+      transform: translateY(-2px);
+    }
+    .card-back {
+      transform: rotateY(180deg);
+      background: #ffffff;
+      border: 4px solid #fde047;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12);
+    }
+    .card-inner.matched .card-back {
+      background: #dcfce7;
+      border-color: #22c55e;
+      animation: popMatch 0.4s ease;
+    }
+
+    @keyframes popMatch {
+      0% { transform: rotateY(180deg) scale(1); }
+      50% { transform: rotateY(180deg) scale(1.1); }
+      100% { transform: rotateY(180deg) scale(1); }
+    }
+
+    @keyframes pulseActive {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.03); }
+    }
+    .active-player-card {
+      animation: pulseActive 1.8s ease-in-out infinite;
+    }
+
+    @keyframes wobbleGift {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-5deg) scale(1.04); }
+      50% { transform: rotate(5deg) scale(1.04); }
+      75% { transform: rotate(-3deg) scale(1.02); }
+    }
+    .gift-wobble {
+      animation: wobbleGift 1.2s ease-in-out infinite;
+    }
+    @keyframes revealPop {
+      0% { transform: scale(0.6); opacity: 0; }
+      70% { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .reveal-pop {
+      animation: revealPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased p-3 sm:p-5 md:p-6">
+
+  <!-- Main Single-Screen Game Wrapper -->
+  <div class="max-w-5xl mx-auto">
+
+    <!-- Header Bar -->
+    <header class="text-center mb-4 sm:mb-5">
+      <div class="inline-flex items-center gap-2 bg-emerald-900 text-amber-300 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold tracking-wider uppercase shadow-sm mb-2">
+        <i class="fa-solid fa-paw"></i> Up to 5-Player Jungle Edition
+      </div>
+      <h1 class="text-3xl sm:text-4xl md:text-5xl font-bold text-emerald-950 leading-tight">
+        Wild Animal Memory Match
+      </h1>
+      <p class="text-sm sm:text-base text-emerald-800 font-semibold mt-1">
+        Click any two cards to flip them. Match a pair for <strong>+10 pts</strong> and play again!
+      </p>
+    </header>
+
+    <!-- Setup Panel (Editable Player Names — Up to 5 Players) -->
+    <section id="setup-panel" class="bg-white/95 backdrop-blur rounded-3xl shadow-xl border-2 border-emerald-200 p-5 sm:p-8 max-w-4xl mx-auto my-6">
+      <h2 class="text-2xl sm:text-3xl font-bold text-center text-emerald-900 mb-2">
+        Enter Player Names (Up to 5)
+      </h2>
+      <p class="text-center text-slate-600 text-sm sm:text-base mb-6">
+        Only the students whose names you enter will play and appear in the results!
+      </p>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4 mb-6">
+        <!-- Player 1 Input -->
+        <div class="bg-emerald-50 border-2 border-emerald-300 rounded-2xl p-3.5 text-center">
+          <div class="text-2xl text-emerald-700 mb-1"><i class="fa-solid fa-leaf"></i></div>
+          <label for="p1-input" class="block text-xs font-extrabold uppercase tracking-wider text-emerald-800 mb-2">Player 1</label>
+          <input id="p1-input" type="text" maxlength="16" value="Aarav" placeholder="Enter name"
+            class="w-full text-center font-bold text-base text-emerald-950 bg-white border-2 border-emerald-300 rounded-xl px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+        <!-- Player 2 Input -->
+        <div class="bg-orange-50 border-2 border-orange-300 rounded-2xl p-3.5 text-center">
+          <div class="text-2xl text-orange-600 mb-1"><i class="fa-solid fa-sun"></i></div>
+          <label for="p2-input" class="block text-xs font-extrabold uppercase tracking-wider text-orange-800 mb-2">Player 2</label>
+          <input id="p2-input" type="text" maxlength="16" value="Maya" placeholder="Enter name"
+            class="w-full text-center font-bold text-base text-orange-950 bg-white border-2 border-orange-300 rounded-xl px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-orange-500" />
+        </div>
+        <!-- Player 3 Input -->
+        <div class="bg-blue-50 border-2 border-blue-300 rounded-2xl p-3.5 text-center">
+          <div class="text-2xl text-blue-600 mb-1"><i class="fa-solid fa-droplet"></i></div>
+          <label for="p3-input" class="block text-xs font-extrabold uppercase tracking-wider text-blue-800 mb-2">Player 3</label>
+          <input id="p3-input" type="text" maxlength="16" value="Leo" placeholder="Enter name"
+            class="w-full text-center font-bold text-base text-blue-950 bg-white border-2 border-blue-300 rounded-xl px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <!-- Player 4 Input (Optional) -->
+        <div class="bg-purple-50 border-2 border-purple-300 rounded-2xl p-3.5 text-center">
+          <div class="text-2xl text-purple-600 mb-1"><i class="fa-solid fa-star"></i></div>
+          <label for="p4-input" class="block text-xs font-extrabold uppercase tracking-wider text-purple-800 mb-2">Player 4</label>
+          <input id="p4-input" type="text" maxlength="16" value="" placeholder="Optional"
+            class="w-full text-center font-bold text-base text-purple-950 bg-white border-2 border-purple-300 rounded-xl px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-purple-500" />
+        </div>
+        <!-- Player 5 Input (Optional) -->
+        <div class="bg-rose-50 border-2 border-rose-300 rounded-2xl p-3.5 text-center">
+          <div class="text-2xl text-rose-600 mb-1"><i class="fa-solid fa-heart"></i></div>
+          <label for="p5-input" class="block text-xs font-extrabold uppercase tracking-wider text-rose-800 mb-2">Player 5</label>
+          <input id="p5-input" type="text" maxlength="16" value="" placeholder="Optional"
+            class="w-full text-center font-bold text-base text-rose-950 bg-white border-2 border-rose-300 rounded-xl px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+        </div>
+      </div>
+
+      <p id="setup-error" class="hidden text-center text-rose-600 font-bold text-sm mb-4">
+        Please enter at least 1 player name to start!
+      </p>
+
+      <div class="text-center">
+        <button id="start-btn" type="button"
+          class="inline-flex items-center gap-3 bg-gradient-to-b from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-emerald-950 font-display font-bold text-xl sm:text-2xl px-8 py-3.5 rounded-2xl shadow-lg border-b-4 border-amber-700 active:translate-y-0.5 transition">
+          <i class="fa-solid fa-play"></i> Start Game!
+        </button>
+      </div>
+    </section>
+
+    <!-- Active Single-Screen Game Area -->
+    <main id="game-area" class="hidden">
+
+      <!-- Dynamic Players Scoreboard Bar (Shows only entered players) -->
+      <section id="scoreboard-bar" aria-label="Player Scores" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4 mb-4">
+        <!-- Rendered dynamically for 1–5 active players -->
+      </section>
+
+      <!-- Live Turn & Feedback Banner -->
+      <div id="status-banner" class="rounded-2xl bg-emerald-900 text-amber-100 text-center px-4 py-2.5 sm:py-3 mb-4 shadow-md font-display text-base sm:text-xl font-semibold transition-colors">
+        Aarav's Turn — Pick 2 cards!
+      </div>
+
+      <!-- 5x4 Interactive Clickable Memory Grid (20 cards = 10 pairs) -->
+      <section aria-label="Memory Game Board" class="bg-white/80 backdrop-blur rounded-3xl p-3 sm:p-5 shadow-xl border-2 border-emerald-200 max-w-3xl mx-auto">
+        <div id="board-grid" class="grid grid-cols-4 sm:grid-cols-5 gap-2 sm:gap-3">
+          <!-- Cards are generated dynamically via JavaScript -->
+        </div>
+      </section>
+
+      <!-- Action Buttons Row (Outside the Grid) -->
+      <div class="flex flex-wrap items-center justify-center gap-3 mt-5">
+        <button id="restart-btn" type="button"
+          class="inline-flex items-center gap-2 bg-emerald-700 hover:bg-emerald-600 text-white font-display font-semibold px-5 py-2.5 rounded-xl shadow border-b-4 border-emerald-900 active:translate-y-0.5 transition">
+          <i class="fa-solid fa-rotate-right"></i> Play Again (Shuffle)
+        </button>
+        <button id="edit-names-btn" type="button"
+          class="inline-flex items-center gap-2 bg-white hover:bg-amber-50 text-emerald-900 font-display font-semibold px-5 py-2.5 rounded-xl shadow border-2 border-emerald-300 border-b-4 active:translate-y-0.5 transition">
+          <i class="fa-solid fa-user-pen"></i> Change Names
+        </button>
+      </div>
+    </main>
+
+    <!-- Winner & Rewards Modal -->
+    <div id="winner-modal" class="hidden fixed inset-0 z-50 bg-emerald-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-amber-50 rounded-3xl max-w-xl w-full p-6 sm:p-8 text-center shadow-2xl border-4 border-amber-400">
+        <div class="text-5xl sm:text-6xl text-amber-500 mb-2">
+          <i class="fa-solid fa-trophy"></i>
+        </div>
+        <p class="text-xs sm:text-sm font-extrabold tracking-widest uppercase text-amber-700 mb-1">
+          Game Over — Final Results
+        </p>
+        <h2 id="winner-title" class="text-3xl sm:text-4xl font-bold text-emerald-950 mb-2">
+          Winner!
+        </h2>
+        <p id="winner-subtitle" class="text-emerald-800 font-semibold text-base sm:text-lg mb-5">
+          Amazing memory skills!
+        </p>
+
+        <!-- Rewards Cards for All 3 Players -->
+        <div id="rewards-list" class="space-y-3 mb-5 text-left">
+          <!-- Populated dynamically with final scores & jungle trophies -->
+        </div>
+
+        <!-- Interactive Click-to-Unlock Surprise Reward for the Winner -->
+        <div id="surprise-section" class="mb-6">
+          <button id="unlock-reward-btn" type="button"
+            class="w-full bg-gradient-to-r from-purple-600 via-fuchsia-600 to-amber-500 hover:brightness-110 text-white rounded-2xl p-4 sm:p-5 shadow-lg border-b-4 border-purple-900 active:translate-y-0.5 transition flex flex-col items-center justify-center gap-1.5 gift-wobble">
+            <span class="text-4xl sm:text-5xl">🎁</span>
+            <span id="unlock-btn-label" class="font-display font-bold text-lg sm:text-xl">
+              Tap to Unlock Winner's Surprise Reward!
+            </span>
+            <span class="text-xs font-semibold text-amber-100">Click the mystery gift box to reveal!</span>
+          </button>
+
+          <div id="surprise-revealed" class="hidden bg-gradient-to-br from-amber-100 via-yellow-50 to-emerald-100 border-4 border-amber-400 rounded-2xl p-4 sm:p-5 shadow-inner reveal-pop">
+            <div class="text-xs font-extrabold uppercase tracking-widest text-amber-700 mb-1">
+              🎉 Surprise Unlocked! 🎉
+            </div>
+            <div id="surprise-emoji" class="text-5xl sm:text-6xl my-1">👑</div>
+            <h3 id="surprise-title" class="font-display text-2xl sm:text-3xl font-bold text-emerald-950">
+              Golden Safari Crown
+            </h3>
+            <p id="surprise-desc" class="text-sm sm:text-base font-bold text-emerald-800 mt-1">
+              You get to choose the next game AND earn 5 Bonus Gold Stars!
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap justify-center gap-3">
+          <button id="modal-replay-btn" type="button"
+            class="inline-flex items-center gap-2 bg-gradient-to-b from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-emerald-950 font-display font-bold text-lg px-6 py-3 rounded-2xl shadow border-b-4 border-amber-700 active:translate-y-0.5 transition">
+            <i class="fa-solid fa-play"></i> Play Rematch!
+          </button>
+          <button id="modal-names-btn" type="button"
+            class="inline-flex items-center gap-2 bg-white hover:bg-emerald-50 text-emerald-900 font-display font-semibold text-lg px-5 py-3 rounded-2xl shadow border-2 border-emerald-300 border-b-4 active:translate-y-0.5 transition">
+            <i class="fa-solid fa-users"></i> New Players
+          </button>
+        </div>
+    // 10 distinct animal pairs (20 cards total for a 5x4 grid)
+    const ANIMALS = [
+      { id: 'lion',     name: 'Lion',     emoji: '🦁' },
+      { id: 'elephant', name: 'Elephant', emoji: '🐘' },
+      { id: 'giraffe',  name: 'Giraffe',  emoji: '🦒' },
+      { id: 'penguin',  name: 'Penguin',  emoji: '🐧' },
+      { id: 'panda',    name: 'Panda',    emoji: '🐼' },
+      { id: 'fox',      name: 'Fox',      emoji: '🦊' },
+      { id: 'turtle',   name: 'Turtle',   emoji: '🐢' },
+      { id: 'monkey',   name: 'Monkey',   emoji: '🐒' },
+      { id: 'zebra',    name: 'Zebra',    emoji: '🦓' },
+      { id: 'koala',    name: 'Koala',    emoji: '🐨' }
+    ];
+
+    // Pool of fun surprise rewards the winner can click to unlock
+    // Color & icon themes for up to 5 players
+    const PLAYER_THEMES = [
+      { bg: 'bg-emerald-50', border: 'border-emerald-300', label: 'text-emerald-700', name: 'text-emerald-950', score: 'text-emerald-700', pts: 'text-emerald-600', icon: 'fa-leaf' },
+      { bg: 'bg-orange-50',  border: 'border-orange-300',  label: 'text-orange-700',  name: 'text-orange-950',  score: 'text-orange-600',  pts: 'text-orange-600',  icon: 'fa-sun' },
+      { bg: 'bg-blue-50',    border: 'border-blue-300',    label: 'text-blue-700',    name: 'text-blue-950',    score: 'text-blue-600',    pts: 'text-blue-600',    icon: 'fa-droplet' },
+      { bg: 'bg-purple-50',  border: 'border-purple-300',  label: 'text-purple-700',  name: 'text-purple-950',  score: 'text-purple-600',  pts: 'text-purple-600',  icon: 'fa-star' },
+      { bg: 'bg-rose-50',    border: 'border-rose-300',    label: 'text-rose-700',    name: 'text-rose-950',    score: 'text-rose-600',    pts: 'text-rose-600',    icon: 'fa-heart' }
+    ];
+
+    // Game state (dynamically holds only the students whose names were entered)
+    let players = [];
+    let currentPlayerIndex = 0;
+    let deck = [];
+    let flippedIndices = [];
+    let matchedCount = 0;
+    let lockBoard = false; // Prevents clicking a 3rd card while checking a pair
+
+    // DOM references
+    const setupPanel     = document.getElementById('setup-panel');
+    const setupError     = document.getElementById('setup-error');
+    const gameArea       = document.getElementById('game-area');
+    const scoreboardBar  = document.getElementById('scoreboard-bar');
+    const boardGrid      = document.getElementById('board-grid');
+    const statusBanner   = document.getElementById('status-banner');
+    const winnerModal    = document.getElementById('winner-modal');
+    const winnerTitle    = document.getElementById('winner-title');
+    const winnerSubtitle = document.getElementById('winner-subtitle');
+    const rewardsList    = document.getElementById('rewards-list');
+    const unlockBtn      = document.getElementById('unlock-reward-btn');
+    const unlockBtnLabel = document.getElementById('unlock-btn-label');
+    const surpriseBox    = document.getElementById('surprise-revealed');
+    const surpriseEmoji  = document.getElementById('surprise-emoji');
+    const surpriseTitle  = document.getElementById('surprise-title');
+    const surpriseDesc   = document.getElementById('surprise-desc');
+
+    // Fisher-Yates shuffle helper
+    function shuffleArray(array) {
+      const copy = array.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    // Smart shuffle that mixes all 10 pairs so matching animals are NOT close to each other
+    function createSpreadDeck(animals, cols = 5) {
+      const bestAttempt = (attemptLimit = 120) => {
+        let candidate = [];
+        for (let attempt = 0; attempt < attemptLimit; attempt++) {
+          candidate = shuffleArray([...animals, ...animals]);
+          let tooClose = false;
+          for (let i = 0; i < candidate.length; i++) {
+            const r1 = Math.floor(i / cols);
+            const c1 = i % cols;
+            for (let j = i + 1; j < candidate.length; j++) {
+              if (candidate[i].id === candidate[j].id) {
+                const r2 = Math.floor(j / cols);
+                const c2 = j % cols;
+                // Keep matching pairs at least 2 grid steps apart (no side-by-side or directly above/below)
+                const dist = Math.abs(r1 - r2) + Math.abs(c1 - c2);
+                if (dist < 2) {
+                  tooClose = true;
+                  break;
+                }
+              }
+            }
+            if (tooClose) break;
+          }
+          if (!tooClose) return candidate;
+        }
+        return candidate;
+      };
+      return bestAttempt();
+    }
+
+    // Build a fresh shuffled 20-card deck (10 pairs) and render it to the board
+    // Update the dynamic scoreboard so only active entered players, scores, and current turn show
+    function updateScoreboard() {
+      const colClasses = {
+        1: 'grid-cols-1 max-w-xs mx-auto',
+        2: 'grid-cols-2 max-w-xl mx-auto',
+        3: 'grid-cols-3',
+        4: 'grid-cols-2 sm:grid-cols-4',
+        5: 'grid-cols-2 sm:grid-cols-5'
+      };
+      scoreboardBar.className = `grid gap-2.5 sm:gap-4 mb-4 ${colClasses[players.length] || 'grid-cols-3'}`;
+      scoreboardBar.innerHTML = '';
+
+      players.forEach((player, idx) => {
+        const t = player.theme;
+        const isActive = idx === currentPlayerIndex;
+        const activeClasses = isActive
+          ? 'active-player-card ring-4 ring-amber-400 shadow-lg'
+          : 'opacity-80 shadow-sm';
+
+        const card = document.createElement('div');
+        card.className = `rounded-2xl p-2.5 sm:p-3.5 text-center border-4 transition-all ${t.bg} ${t.border} ${activeClasses}`;
+        card.innerHTML = `
+          <div class="flex items-center justify-center gap-1.5 text-xs font-extrabold uppercase ${t.label} mb-0.5">
+            <i class="fa-solid ${t.icon}"></i>
+            <span class="truncate">${isActive ? '★ Your Turn' : 'Waiting'}</span>
+          </div>
+          <div class="font-display text-base sm:text-lg font-bold ${t.name} truncate">${player.name}</div>
+          <div class="mt-1 flex items-baseline justify-center gap-1">
+            <span class="font-display text-2xl sm:text-3xl font-bold ${t.score}">${player.score}</span>
+            <span class="text-xs font-bold ${t.pts}">pts</span>
+          </div>
+        `;
+        scoreboardBar.appendChild(card);
+      });
+    }
+
+    // Update the 3-player scoreboard cards so all names, scores, and active turn stay visible
+    function updateScoreboard() {
+      players.forEach((player, idx) => {
+        const card  = document.getElementById(`player-card-${idx}`);
+        const name  = document.getElementById(`player-name-${idx}`);
+        const score = document.getElementById(`player-score-${idx}`);
+        const badge = document.getElementById(`player-badge-${idx}`);
+
+        name.textContent = player.name;
+        score.textContent = player.score;
+
+        const isActive = idx === currentPlayerIndex;
+        card.classList.toggle('active-player-card', isActive);
+        card.classList.toggle('ring-4', isActive);
+        card.classList.toggle('ring-amber-400', isActive);
+        card.classList.toggle('shadow-lg', isActive);
+        card.classList.toggle('opacity-80', !isActive);
+
+        badge.textContent = isActive ? '★ Your Turn' : 'Waiting';
+      });
+    }
+
+    // Update the colorful live status banner
+    function setBanner(text, bgClass = 'bg-emerald-900', textClass = 'text-amber-100') {
+      statusBanner.className = `rounded-2xl text-center px-4 py-2.5 sm:py-3 mb-4 shadow-md font-display text-base sm:text-xl font-semibold transition-colors ${bgClass} ${textClass}`;
+      statusBanner.textContent = text;
+    }
+
+    // Handle flipping a card when a child clicks it
+    function handleCardClick(index, cardElement) {
+      if (lockBoard) return;
+      if (cardElement.classList.contains('flipped') || cardElement.classList.contains('matched')) return;
+
+      cardElement.classList.add('flipped');
+      flippedIndices.push({ index, element: cardElement });
+
+      if (flippedIndices.length === 2) {
+        checkForMatch();
+      }
+    }
+
+    // Check whether the two opened cards match
+    function checkForMatch() {
+      lockBoard = true;
+      const [first, second] = flippedIndices;
+      const firstAnimal  = deck[first.index];
+      const secondAnimal = deck[second.index];
+      const activePlayer = players[currentPlayerIndex];
+
+      if (firstAnimal.id === secondAnimal.id) {
+        // MATCH! Add +10 points and keep the same player's turn!
+        setTimeout(() => {
+          first.element.classList.add('matched');
+          second.element.classList.add('matched');
+
+          activePlayer.score += 10;
+          activePlayer.pairs += 1;
+          matchedCount += 1;
+
+          flippedIndices = [];
+          updateScoreboard();
+
+          if (matchedCount === ANIMALS.length) {
+            setBanner(`All pairs found! Counting final scores...`, 'bg-amber-500', 'text-emerald-950');
+            setTimeout(showWinnerModal, 700);
+          } else {
+        // WRONG MATCH — flip cards back and pass turn to next entered player
+        const nextPlayer = players[(currentPlayerIndex + 1) % players.length];
+        setBanner(
+          `No match! Passing turn to ${nextPlayer.name}...`,
+          'bg-rose-600',
+          'text-white'
+        );
+
+        setTimeout(() => {
+          first.element.classList.remove('flipped');
+          second.element.classList.remove('flipped');
+          flippedIndices = [];
+
+          // Rotate turn among active players only
+          currentPlayerIndex = (currentPlayerIndex + 1) % players.length;
+          updateScoreboard();
+          setBanner(`${players[currentPlayerIndex].name}'s Turn — Pick 2 cards!`);
+          lockBoard = false;
+        }, 1050);
+      }
+    }
+
+    // Display final winner, scores for everyone who played, and jungle rewards
+    function showWinnerModal() {
+      const sorted = players.slice().sort((a, b) => b.score - a.score);
+      const topScore = sorted[0].score;
+      const winners = sorted.filter(p => p.score === topScore);
+
+      if (winners.length === 1) {
+        winnerTitle.textContent = `${winners[0].name} Wins!`;
+        winnerSubtitle.textContent = `${winners[0].score} Points • ${winners[0].pairs} Animal Pairs Matched`;
+      } else {
+        const names = winners.map(w => w.name).join(' & ');
+        winnerTitle.textContent = `It's a Tie: ${names}!`;
+        winnerSubtitle.textContent = `${topScore} Points each — Great teamwork!`;
+      }
+
+      const awards = [
+        { icon: 'fa-crown',   color: 'text-amber-500',   bg: 'bg-amber-100 border-amber-300',     label: 'Gold Lion Trophy' },
+        { icon: 'fa-medal',   color: 'text-emerald-600', bg: 'bg-emerald-100 border-emerald-300', label: 'Silver Eagle Medal' },
+        { icon: 'fa-award',   color: 'text-blue-600',    bg: 'bg-blue-100 border-blue-300',       label: 'Blue Dolphin Badge' },
+        { icon: 'fa-star',    color: 'text-purple-600',  bg: 'bg-purple-100 border-purple-300',   label: 'Purple Panther Star' },
+        { icon: 'fa-compass', color: 'text-rose-600',    bg: 'bg-rose-100 border-rose-300',       label: 'Jungle Explorer Badge' }
+      ];
+
+      rewardsList.innerHTML = '';
+      sorted.forEach((player, i) => {
+        const isWinner = player.score === topScore;
+        const award = isWinner ? awards[0] : awards[Math.min(i, awards.length - 1)];
+
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between gap-3 p-3.5 rounded-2xl border-2 ${award.bg}`;
+        row.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="text-2xl ${award.color}"><i class="fa-solid ${award.icon}"></i></div>
+            <div class="min-w-0">
+              <div class="font-display font-bold text-lg text-slate-900 truncate">${player.name}</div>
+              <div class="text-xs font-bold text-slate-600">${award.label}</div>
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="font-display font-bold text-2xl text-slate-900">${player.score} pts</div>
+            <div class="text-xs font-bold text-slate-600">${player.pairs} pairs</div>
+          </div>
+        `;
+        rewardsList.appendChild(row);
+      });
+
+      // Reset clickable surprise reward box for the winner(s)
+      const winnerLabel = winners.length === 1 ? winners[0].name : winners.map(w => w.name).join(' & ');
+      unlockBtnLabel.textContent = `Tap to Unlock ${winnerLabel}'s Surprise Reward!`;
+      unlockBtn.classList.remove('hidden');
+      surpriseBox.classList.add('hidden');
+
+      const chosen = SURPRISE_REWARDS[Math.floor(Math.random() * SURPRISE_REWARDS.length)];
+    // Start a brand-new game using only the entered player names (1 to 5 players)
+    function startGame() {
+      const enteredPlayers = [];
+      for (let i = 1; i <= 5; i++) {
+        const name = document.getElementById(`p${i}-input`).value.trim();
+        if (name) {
+          enteredPlayers.push({
+            name,
+            score: 0,
+            pairs: 0,
+            theme: PLAYER_THEMES[enteredPlayers.length]
+          });
+        }
+      }
+
+      if (enteredPlayers.length === 0) {
+        setupError.classList.remove('hidden');
+        return;
+      }
+
+      setupError.classList.add('hidden');
+      players = enteredPlayers;
+
+      resetMatch();
+      setupPanel.classList.add('hidden');
+      gameArea.classList.remove('hidden');
+    }
+
+    // Reset scores, turns, and shuffle the board for a rematch
+    function resetMatch() {
+      players.forEach(p => { p.score = 0; p.pairs = 0; });
+      currentPlayerIndex = 0;
+      winnerModal.classList.add('hidden');
+      buildBoard();
+      updateScoreboard();
+      setBanner(`${players[0].name}'s Turn — Pick 2 cards!`);
+    }
+
+    // Return to the player name entry screen
+    function openNameSetup() {
+      winnerModal.classList.add('hidden');
+      gameArea.classList.add('hidden');
+      setupPanel.classList.remove('hidden');
+    }
+
+    // Wire up buttons
+    document.getElementById('start-btn').addEventListener('click', startGame);
+    document.getElementById('restart-btn').addEventListener('click', resetMatch);
+    document.getElementById('edit-names-btn').addEventListener('click', openNameSetup);
+    document.getElementById('modal-replay-btn').addEventListener('click', resetMatch);
+    document.getElementById('modal-names-btn').addEventListener('click', openNameSetup);
+  </script>
+</body>
+</html>
